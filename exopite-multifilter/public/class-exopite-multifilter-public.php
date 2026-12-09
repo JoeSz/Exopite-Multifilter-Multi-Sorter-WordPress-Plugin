@@ -1561,7 +1561,11 @@ class Exopite_Multifilter_Public {
          *
          * http://stackoverflow.com/questions/7322682/best-way-to-store-json-in-an-html-attribute
          */
-        if ( $args['ajax_mode'] ) $ret .= 'data-ajax=\'' . htmlentities( json_encode( $args ), ENT_QUOTES, 'UTF-8' ) . '\'';
+        if ( $args['ajax_mode'] ) {
+            // Sign the settings, so the AJAX request can not change them (post status, post type ...).
+            $args['ajax_signature'] = $this->get_ajax_signature( $args );
+            $ret .= 'data-ajax=\'' . htmlentities( json_encode( $args ), ENT_QUOTES, 'UTF-8' ) . '\'';
+        }
 
         $ret .= '>';
 
@@ -1615,11 +1619,18 @@ class Exopite_Multifilter_Public {
 
         $ret = '';
 
-        $AJAX = str_replace( '\"', '"', $_POST["json"] );
-        $AJAX = json_decode( $AJAX, true );
+        $AJAX = ( isset( $_POST['json'] ) && is_string( $_POST['json'] ) ) ? json_decode( wp_unslash( $_POST['json'] ), true ) : null;
+
+        // Only the settings the shortcode signed are accepted; the browser may only change the
+        // page, the selected filters and the search (see get_ajax_signature()).
+        if ( ! is_array( $AJAX ) || ! isset( $AJAX['ajax_signature'] ) || ! is_string( $AJAX['ajax_signature'] )
+            || ! hash_equals( $this->get_ajax_signature( $AJAX ), $AJAX['ajax_signature'] ) ) {
+            wp_die( '', '', array( 'response' => 403 ) );
+        }
+
         $AJAX = $this->sanitize( $AJAX );
 
-        if ( wp_verify_nonce( $AJAX['ajax_nonce'], 'exopite-multifilter-nonce' ) ) {
+        if ( isset( $AJAX['ajax_nonce'] ) && wp_verify_nonce( $AJAX['ajax_nonce'], 'exopite-multifilter-nonce' ) ) {
 
             $AJAX['paged'] = $AJAX['paged'] ? $AJAX['paged'] : 1;
 
@@ -1631,6 +1642,53 @@ class Exopite_Multifilter_Public {
         }
 
 
+    }
+
+    /**
+     * Signature of the shortcode settings that are sent with every AJAX request.
+     *
+     * The browser may change only the keys in $unsigned; every other value (post type, post
+     * status, posts, query settings) must be the one the shortcode created, otherwise anybody
+     * could request drafts, private or trashed posts of any post type.
+     *
+     * @param array $args Settings as created by the shortcode, or as posted back (before sanitizing).
+     * @return string HMAC-SHA256 of the canonical settings.
+     */
+    public function get_ajax_signature( $args ) {
+
+        $unsigned = array( 'ajax_signature', 'include_taxonomies', 'search', 'paged' );
+        foreach ( $unsigned as $key ) {
+            unset( $args[ $key ] );
+        }
+
+        // The same JSON round trip as in the browser first (objects become arrays).
+        $args = json_decode( wp_json_encode( $args ), true );
+
+        return hash_hmac( 'sha256', wp_json_encode( $this->canonical_args( $args ) ), wp_salt( 'nonce' ) . 'exopite-multifilter' );
+    }
+
+    /**
+     * Same structure for the settings before and after the JSON round trip through the browser:
+     * keys sorted, every scalar as string (1, 1.0 and "1" are equal, true is "1", false and null are "").
+     *
+     * @param mixed $value Settings or a part of it.
+     * @return mixed
+     */
+    private function canonical_args( $value ) {
+
+        if ( is_array( $value ) ) {
+            ksort( $value, SORT_STRING );
+            foreach ( $value as $key => $item ) {
+                $value[ $key ] = $this->canonical_args( $item );
+            }
+            return $value;
+        }
+
+        if ( is_float( $value ) && floor( $value ) === $value ) {
+            $value = (int) $value;
+        }
+
+        return (string) $value;
     }
 
     public function sanitize( $array ) {
