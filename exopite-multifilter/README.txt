@@ -158,7 +158,7 @@ OR
 
 Update: since 20261209 the plugin updates from its GitHub releases (Plugins > Updates). GitHub is asked at most every 48 hours, so a new release can take up to 48 hours to appear (to check at once: wp transient delete exopite_multifilter_github_release --network). By hand: download exopite-multifilter.zip from the latest release (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases), deactivate the plugin, replace the plugin folder, activate it again. Clear the page cache after an update.
 
-Private repository: enter a GitHub token under Settings > Exopite Updates (fine-grained token, "Contents: Read-only", only the repositories of the plugins; stored encrypted, never shown again) or in wp-config.php: define( 'EXOPITE_GITHUB_TOKEN', '...' ); (wins over the saved one). One token serves all Exopite plugins and is only sent to api.github.com. The page also shows the result of the last check per plugin. Without a token a private repository is skipped silently (next try after 24 hours).
+Private repository: the plugin needs a GitHub token (fine-grained, "Contents: Read-only", for its repository). Enter it with the pencil in the plugin's row on the plugin list or under Settings > Exopite Updates (one token per plugin, stored encrypted, never shown again, only sent to api.github.com), or in wp-config.php: define( 'EXOPITE_GITHUB_TOKENS', array( 'owner/repository' => '...' ) ); (wins over a saved token; the key may also be the plugin folder name), or one token for all: define( 'EXOPITE_GITHUB_TOKEN', '...' );. The plugin list shows the state in the plugin's row; if a token is missing or does not work (expired, wrong, no access), a notice is shown on the dashboard, the plugin list and the update page (it can be hidden for good, the plugin list row stays). The results of the last checks are also stored in the site option exopite_github_update_status (no tokens) for site monitors.
 
 == Screenshots ==
 
@@ -176,7 +176,7 @@ Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) te
 == Changelog ==
 
 = 20261209 - 2026-12-09 =
-* New: GitHub token for private repositories (Settings > Exopite Updates or EXOPITE_GITHUB_TOKEN in wp-config.php), one token for all Exopite plugins, stored encrypted; the page shows the last check per plugin
+* New: GitHub token for private repositories (Settings > Exopite Updates or EXOPITE_GITHUB_TOKEN in wp-config.php), one token per plugin (pencil on the plugin list), stored encrypted; notice if a token is missing or does not work
 * Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
 * Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
 * Security: list drafts, pending, scheduled and trashed posts only for users who may edit the posts of others (also with post_status="any"); private posts only for users who may read them (before, the post_status setting showed them to every visitor).

@@ -95,6 +95,15 @@ class Exopite_Multifilter_GitHub_Updater {
 	}
 
 	/**
+	 * Plugin basename ("folder/main-file.php").
+	 *
+	 * @return string
+	 */
+	public function get_basename() {
+		return plugin_basename( $this->plugin_file );
+	}
+
+	/**
 	 * GitHub "owner/repository".
 	 *
 	 * @return string
@@ -283,22 +292,51 @@ class Exopite_Multifilter_GitHub_Updater {
 		} elseif ( 403 === $code || 429 === $code ) {
 			$status = 'forbidden';
 		} elseif ( 404 === $code ) {
-			$status = 'not_found';
+			$status = $this->status_for_missing_release();
 		} else {
 			$status = 'no_answer';
 		}
 
 		set_site_transient( self::CACHE_KEY, $release, empty( $release ) ? self::CACHE_TIME_ERR : self::CACHE_TIME );
-		set_site_transient(
-			self::CACHE_KEY . '_status',
-			array(
-				'code' => $status,
-				'time' => time(),
-			),
-			4 * self::CACHE_TIME
+		$status = array(
+			'code' => $status,
+			'time' => time(),
 		);
+		set_site_transient( self::CACHE_KEY . '_status', $status, 4 * self::CACHE_TIME );
+		Exopite_Multifilter_GitHub_Token::store_status( $this, $status );
 
 		return $release;
+	}
+
+	/**
+	 * "Latest release" answered 404: no release yet, or the repository can not be seen (private
+	 * without token, or the token has no access). One more request tells them apart.
+	 *
+	 * @return string no_release, not_found (no token) or forbidden (token without access).
+	 */
+	private function status_for_missing_release() {
+		$response = wp_remote_get(
+			'https://api.github.com/repos/' . $this->repository,
+			array(
+				'timeout' => 10,
+				'headers' => $this->api_headers( 'application/vnd.github+json' ),
+			)
+		);
+
+		if ( 200 === (int) wp_remote_retrieve_response_code( $response ) ) {
+			return 'no_release';
+		}
+
+		return '' === $this->token() ? 'not_found' : 'forbidden';
+	}
+
+	/**
+	 * Token of this repository (see the token class), or an empty string.
+	 *
+	 * @return string
+	 */
+	private function token() {
+		return Exopite_Multifilter_GitHub_Token::get( $this->repository, $this->slug() );
 	}
 
 	/**
@@ -314,7 +352,7 @@ class Exopite_Multifilter_GitHub_Updater {
 			'User-Agent' => 'WordPress/' . get_bloginfo( 'version' ) . '; ' . $this->slug(),
 		);
 
-		$token = Exopite_Multifilter_GitHub_Token::get();
+		$token = $this->token();
 		if ( '' !== $token ) {
 			$headers['Authorization'] = 'Bearer ' . $token;
 		}
@@ -349,7 +387,7 @@ class Exopite_Multifilter_GitHub_Updater {
 
 		// Only a file of this repository's releases. With a token (private repository) the API link,
 		// which download_private_package() fetches with the token; without, the public link.
-		$use_api         = '' !== Exopite_Multifilter_GitHub_Token::get();
+		$use_api         = '' !== $this->token();
 		$link_key        = $use_api ? 'url' : 'browser_download_url';
 		$download_prefix = $use_api ? $this->api_asset_prefix() : 'https://github.com/' . $this->repository . '/releases/download/';
 		foreach ( $data['assets'] as $asset ) {
