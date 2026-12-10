@@ -26,6 +26,7 @@
  * Requires at least: 4.7.0
  * Tested up to:      5.5.1
  * Stable tag:        4.8.0
+ * Update URI:        https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin
  */
 /**
  * ToDo:
@@ -118,61 +119,19 @@ if ( ! class_exists( 'ExopiteSettings' ) ) {
     }
 }
 
-/*
- * Update
+/**
+ * Updates from the GitHub releases (admin screens and the background auto-update).
  */
-if ( is_admin() ) {
-
-    /**
-     * A custom update checker for WordPress plugins.
-     *
-     * Useful if you don't want to host your project
-     * in the official WP repository, but would still like it to support automatic updates.
-     * Despite the name, it also works with themes.
-     *
-     * @link http://w-shadow.com/blog/2011/06/02/automatic-updates-for-commercial-themes/
-     * @link https://github.com/YahnisElsts/plugin-update-checker
-     * @link https://github.com/YahnisElsts/wp-update-server
-     */
-    if( ! class_exists( 'Puc_v4_Factory' ) ) {
-
-        require_once join( DIRECTORY_SEPARATOR, array( EXOPITE_MULTIFILTER_PATH, 'vendor', 'plugin-update-checker', 'plugin-update-checker.php' ) );
-
-    }
-
-    $MyUpdateChecker = Puc_v4_Factory::buildUpdateChecker(
-        'https://update.joeszalai.org/?action=get_metadata&slug=' . EXOPITE_MULTIFILTER_PLUGIN_NAME, //Metadata URL.
-        __FILE__, //Full path to the main plugin file.
-        EXOPITE_MULTIFILTER_PLUGIN_NAME //Plugin slug. Usually it's the same as the name of the directory.
-    );
-
-
-	/**
-	 * add plugin upgrade notification
-	 * https://andidittrich.de/2015/05/howto-upgrade-notice-for-wordpress-plugins.html
-	 */
-	add_action( 'in_plugin_update_message-' . EXOPITE_MULTIFILTER_PLUGIN_NAME . '/' . EXOPITE_MULTIFILTER_PLUGIN_NAME .'.php', 'exopite_multifilter_show_upgrade_notification', 10, 2 );
-	function exopite_multifilter_show_upgrade_notification( $current_plugin_metadata, $new_plugin_metadata ) {
-
-		/**
-		 * Check "upgrade_notice" in readme.txt.
-		 *
-		 * Eg.:
-		 * == Upgrade Notice ==
-		 * = 20180624 = <- new version
-		 * Notice		<- message
-		 *
-		 */
-		if ( isset( $new_plugin_metadata->upgrade_notice ) && strlen( trim( $new_plugin_metadata->upgrade_notice ) ) > 0 ) {
-
-			// Display "upgrade_notice".
-			echo sprintf( '<span style="background-color:#d54e21;padding:10px;color:#f9f9f9;margin-top:10px;display:block;"><strong>%1$s: </strong>%2$s</span>', esc_attr( 'Important Upgrade Notice', 'exopite-multifilter' ), esc_html( rtrim( $new_plugin_metadata->upgrade_notice ) ) );
-
-		}
-	}
-
+if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+	require_once plugin_dir_path( __FILE__ ) . 'includes/class-exopite-multifilter-github-updater.php';
+	$exopite_multifilter_updater = new Exopite_Multifilter_GitHub_Updater(
+		__FILE__,
+		EXOPITE_MULTIFILTER_VERSION,
+		'JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin',
+		'exopite-multifilter.zip'
+	);
+	$exopite_multifilter_updater->register();
 }
-// End Update
 
 /**
  * CodeStar Widget

@@ -14,6 +14,10 @@ AJAX sorter/filter any post types by multiple taxonomies and/or terms (like post
 == Description ==
 
 IMPORTANT<br />
+From version 20261209<br />
+* Security update: clear the page cache after the update.
+* Updates come from the GitHub releases now (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases). Install this version by hand once (replace the plugin folder), then WordPress shows new versions under Plugins > Updates.
+
 From version 20180921<br />
 * taxonomies_terms changed to include_taxonomies, select posts in taxonomies, terms are not allowed<br />
 filter will be displayed default.
@@ -152,6 +156,8 @@ OR
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Place [exopite-multifilter] shortcode to your content
 
+Update: since 20261209 the plugin updates from its GitHub releases (Plugins > Updates). By hand: download exopite-multifilter.zip from the latest release (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases), deactivate the plugin, replace the plugin folder, activate it again. Clear the page cache after an update.
+
 == Screenshots ==
 
 1. Multiple taxomonies as filter, pagination, thumbnail only and apollo hover effect.
@@ -159,6 +165,9 @@ OR
 2. Multiple taxomonies as filter selected, thumbnail with title and ming effect.
 
 == Upgrade Notice ==
+= 20261209 =
+Security update, clear the page cache after the update. Updates come from GitHub now: install this version by hand once.
+
 = 20180921 =
 Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) terms are not allowed, filter displayed by default!
 
@@ -167,6 +176,12 @@ Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) te
 = 20261209 - 2026-12-09 =
 * Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
 * Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
+* Security: list drafts, pending, scheduled and trashed posts only for users who may edit the posts of others (also with post_status="any"); private posts only for users who may read them (before, the post_status setting showed them to every visitor).
+* Security: video-args keeps only known video attributes (controls, autoplay, loop, muted, playsinline, preload, width, height, controlslist ...); event handlers are dropped.
+* Security: escape the timeline sub date meta value, the links (also the links from the exopite-multifilter-*-link comments; a relative link there, e.g. kontakt.html, is relative to the site URL) and the video poster URL.
+* Security: password protected posts do not show their video, oEmbed and full size image (gallery mode) anymore.
+* Security: the AJAX request may select terms only in the taxonomies of the filter, the taxonomy_terms__in limit always applies; page and search are checked.
+* Changed: updates come from the GitHub releases now (Plugins > Updates). The old update checker (plugin-update-checker 4.x, outdated, deprecation notices on PHP 8.4) and the private update server were removed.
 
 = 20261120 - 2026-11-20 =
 * Update: slick carousel 1.8.1 to 2.0.1 (jQuery 4 compatible, RTL and centerMode fixes, woff2 font)

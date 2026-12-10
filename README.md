@@ -15,6 +15,7 @@ IMPORTANT
 
 From version 20261209 (security update)
 * The shortcode signs its settings; an AJAX request with changed settings is rejected. **Clear the page cache after the update**, otherwise cached pages still contain the old, unsigned settings and filtering / loading more posts fails until the cache is renewed.
+* **Updates come from GitHub now.** The old update server is gone, so **install this version by hand once** (replace the plugin folder). From then on WordPress shows new versions under Plugins > Updates as usual; they are downloaded from the GitHub releases (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases).
 
 From version 20190711
 * taxonomies_terms changed to include_taxonomies, select posts in taxonomies, terms are not allowed<br />
@@ -178,6 +179,19 @@ OR
 
 2. [x] Activate the plugin through the 'Plugins' menu in WordPress
 
+UPDATE
+------
+
+Since 20261209 the plugin updates from its GitHub releases: WordPress checks https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases twice a day and shows a new version under Plugins > Updates (auto-updates work too). Clear the page cache after an update.
+
+By hand: download `exopite-multifilter.zip` from the latest release, deactivate the plugin, replace the `/wp-content/plugins/exopite-multifilter/` folder with the one in the zip, then activate it again. Your shortcodes and settings stay unchanged.
+
+Publishing a new version (for the maintainer):
+
+1. Raise the version in `exopite-multifilter.php` (header and `EXOPITE_MULTIFILTER_VERSION`) and in `README.txt`, commit and push.
+2. Build the zip in the repository root: `git archive --format=zip -o exopite-multifilter.zip HEAD exopite-multifilter` (the zip must contain the folder `exopite-multifilter/`).
+3. On GitHub create a release with the tag = the version (e.g. `20261209`) and attach `exopite-multifilter.zip`. The release notes are shown as changelog in WordPress.
+
 REQUIREMENTS
 ------------
 
@@ -205,6 +219,12 @@ CHANGELOG
 = 20261209 - 2026-12-09 =
 * Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
 * Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
+* Security: list drafts, pending, scheduled and trashed posts only for users who may edit the posts of others (also with post_status="any"); private posts only for users who may read them (before, the post_status setting showed them to every visitor).
+* Security: video-args keeps only known video attributes (controls, autoplay, loop, muted, playsinline, preload, width, height, controlslist ...); event handlers are dropped.
+* Security: escape the timeline sub date meta value, the links (also the links from the exopite-multifilter-*-link comments; a relative link there, e.g. kontakt.html, is relative to the site URL) and the video poster URL.
+* Security: password protected posts do not show their video, oEmbed and full size image (gallery mode) anymore.
+* Security: the AJAX request may select terms only in the taxonomies of the filter, the taxonomy_terms__in limit always applies; page and search are checked.
+* Changed: updates come from the GitHub releases now (Plugins > Updates). The old update checker (plugin-update-checker 4.x, outdated, deprecation notices on PHP 8.4) and the private update server were removed.
 
 = 20261120 - 2026-11-20 =
 * Update: slick carousel 1.8.1 to 2.0.1 (jQuery 4 compatible, RTL and centerMode fixes, woff2 font)

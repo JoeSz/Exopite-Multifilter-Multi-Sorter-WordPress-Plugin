@@ -240,6 +240,81 @@ class Exopite_Multifilter_Public {
         return $image_sizes;
     }
 
+    /**
+     * URL from an "exopite-multifilter-(internal|external)-link: URL" comment in the post content.
+     *
+     * A relative link ("kontakt/", "kontakt.html") is taken as relative to the site URL,
+     * because the list can be shown on any page. Links with a scheme ("https:", "mailto:"),
+     * "/path", "//host", "#anchor" and "?query" stay as they are.
+     *
+     * @param string $link Link from the comment.
+     * @return string Escaped URL, or an empty string.
+     */
+    public function get_comment_link( $link ) {
+
+        $link = trim( (string) $link );
+        if ( '' === $link ) {
+            return '';
+        }
+
+        if ( ! preg_match( '#^([a-z][a-z0-9+.\-]*:|[/\#?])#i', $link ) ) {
+            $link = home_url( '/' . $link );
+        }
+
+        return esc_url( $link );
+    }
+
+    /**
+     * Attributes of the video tag from the "video-args" shortcode setting (e.g. "controls muted preload=none").
+     *
+     * Only known, harmless attributes are kept, every value is escaped: the setting comes from
+     * post content, so it must not add event handlers or other attributes.
+     *
+     * @param string $video_args Space separated attributes.
+     * @return string Attributes with a leading space, or an empty string.
+     */
+    public function get_video_attributes( $video_args ) {
+
+        $boolean_attributes = array( 'controls', 'autoplay', 'loop', 'muted', 'playsinline', 'disablepictureinpicture', 'disableremoteplayback' );
+        $value_patterns     = array(
+            'preload'      => '/^(auto|metadata|none)$/',
+            'width'        => '/^\d{1,5}$/',
+            'height'       => '/^\d{1,5}$/',
+            'controlslist' => '/^[a-z ]{1,60}$/',
+        );
+
+        if ( ! is_string( $video_args ) || '' === $video_args ) {
+            return '';
+        }
+
+        // The shortcode settings are stored with esc_attr(), decode the quotes again.
+        $video_args = html_entity_decode( $video_args, ENT_QUOTES, 'UTF-8' );
+
+        preg_match_all( '/([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|(\S+)))?/', $video_args, $matches, PREG_SET_ORDER );
+
+        $attributes = array();
+        foreach ( $matches as $match ) {
+            $name = strtolower( $match[1] );
+
+            if ( ! isset( $match[2] ) ) {
+                if ( in_array( $name, $boolean_attributes, true ) ) {
+                    $attributes[ $name ] = $name;
+                }
+                continue;
+            }
+
+            $value = $match[2] . ( $match[3] ?? '' ) . ( $match[4] ?? '' );
+            if ( isset( $value_patterns[ $name ] ) && preg_match( $value_patterns[ $name ], $value ) ) {
+                $attributes[ $name ] = $name . '="' . esc_attr( $value ) . '"';
+            } elseif ( in_array( $name, $boolean_attributes, true ) ) {
+                // e.g. controls="controls"
+                $attributes[ $name ] = $name;
+            }
+        }
+
+        return empty( $attributes ) ? '' : ' ' . implode( ' ', $attributes );
+    }
+
     function get_thumbnail( $post_id, $blog_layout = 'top', $thumbnail_size = 'medium', $args = array(), $link_url = '', $target = '' ) {
 
         $post_password_required = post_password_required();
@@ -271,7 +346,8 @@ class Exopite_Multifilter_Public {
 */
         $ret .= '<div class="entry-thumbnail-container clearfix' . $class . '">';
 
-        if ( $args['gallery_mode'] ) {
+        // Password protected posts: the full image is part of the protected content.
+        if ( $args['gallery_mode'] && ! $post_password_required ) {
 
             $attachement_link = wp_get_attachment_image_src( get_post_thumbnail_id( $post_id ), 'full' )[0];
             if ( $attachement_link ) $link_url = $attachement_link;
@@ -288,6 +364,12 @@ class Exopite_Multifilter_Public {
         $link_url = apply_filters( 'exopite-multifilter-thumbnail-link-url', $link_url, $post_id );
         $target = apply_filters( 'exopite-multifilter-thumbnail-link-target', $target, $post_id );
 
+        // Password protected posts: no video or oEmbed, only the (protected) thumbnail below.
+        if ( $post_password_required ) {
+            $video_url = '';
+            $oembed    = '';
+        }
+
         if ( ! empty( $oembed ) ) {
 
             /**
@@ -303,11 +385,11 @@ class Exopite_Multifilter_Public {
              * - add thumbnail as poster
              * - if video url missing, display post thumbnail
              */
-            $ret .= '<video class="multifilter-video" ' . $args['video-args'] . ' poster="' . $image_url . '" src="' . esc_url( $video_url ) . '"></video>';
+            $ret .= '<video class="multifilter-video"' . $this->get_video_attributes( $args['video-args'] ) . ' poster="' . esc_url( $image_url ) . '" src="' . esc_url( $video_url ) . '"></video>';
 
         } else {
 
-            $ret .= '<a href="' . $link_url . '"' . $target . '>';
+            $ret .= '<a href="' . esc_url( $link_url ) . '"' . $target . '>';
 
             $classes = 'effect-multifilter' . $effect . ' entry-thumbnail';
 
@@ -669,14 +751,60 @@ class Exopite_Multifilter_Public {
             'trash',
             'any',
         );
+        // Statuses everybody may see. "private" is checked by WP_Query ('perm' => 'readable').
+        $public_post_statuses = array( 'publish', 'inherit', 'private' );
+        $can_see_unpublished  = $this->current_user_can_see_unpublished( $args );
+
         foreach ( $post_statuses_raw as $post_status_raw ) {
-            if ( in_array( $post_status_raw, $valid_post_statuses ) ) {
+            if ( ! in_array( $post_status_raw, $valid_post_statuses, true ) ) {
+                continue;
+            }
+            if ( in_array( $post_status_raw, $public_post_statuses, true ) || $can_see_unpublished ) {
                 $post_status[] = $post_status_raw;
+            } elseif ( 'any' === $post_status_raw ) {
+                $post_status[] = 'publish';
+                $post_status[] = 'private';
             }
         }
 
-        return $post_status;
+        if ( empty( $post_status ) ) {
+            $post_status[] = 'publish';
+        }
 
+        return array_values( array_unique( $post_status ) );
+
+    }
+
+    /**
+     * Drafts, pending, scheduled and trashed posts are listed only for users who may edit
+     * the posts of other users of every listed post type (the shortcode comes from post content,
+     * so its author must not see more than WordPress would show the visitor).
+     *
+     * @param array $args Shortcode settings.
+     * @return bool
+     */
+    public function current_user_can_see_unpublished( $args ) {
+
+        if ( ! is_user_logged_in() ) {
+            return false;
+        }
+
+        if ( ! empty( $args['post_in'] ) ) {
+            // A post id list may contain posts of any type.
+            $post_types = get_post_types( array( 'public' => true ) );
+        } else {
+            $post_types = explode( ',', preg_replace( '/\s+/', '', (string) $args['post_type'] ) );
+        }
+
+        foreach ( $post_types as $post_type ) {
+            $post_type_object = get_post_type_object( $post_type );
+            $capability       = ( $post_type_object ) ? $post_type_object->cap->edit_others_posts : 'edit_others_posts';
+            if ( ! current_user_can( $capability ) ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     function get_articles( $args ) {
@@ -687,6 +815,8 @@ class Exopite_Multifilter_Public {
         // Set post type
         $args['query'] = array(
             'post_status'   => $this->get_post_status( $args ),
+            // Private posts only for their author and users with read_private_posts.
+            'perm'          => 'readable',
             's'             => esc_attr( $args['search'] ),
         );
 
@@ -1032,13 +1162,13 @@ class Exopite_Multifilter_Public {
                     foreach ($content_xpath->query('//comment()') as $comment) {
 
                         if ( preg_match('/exopite-multifilter-external-link/', $comment->textContent ) ) {
-                            $link = esc_attr( trim( str_replace( array( 'exopite-multifilter-external-link:', 'exopite-multifilter-external-link' ) , '', $comment->textContent ) ) );
+                            $link = $this->get_comment_link( str_replace( array( 'exopite-multifilter-external-link:', 'exopite-multifilter-external-link' ) , '', $comment->textContent ) );
                             $target = ' target="_blank"';
                             break;
                         }
 
                         if ( preg_match('/exopite-multifilter-internal-link/', $comment->textContent ) ) {
-                            $link = esc_attr( trim( str_replace( array( 'exopite-multifilter-internal-link:', 'exopite-multifilter-internal-link' ) , '', $comment->textContent ) ) );
+                            $link = $this->get_comment_link( str_replace( array( 'exopite-multifilter-internal-link:', 'exopite-multifilter-internal-link' ) , '', $comment->textContent ) );
                             break;
                         }
 
@@ -1079,7 +1209,7 @@ class Exopite_Multifilter_Public {
                     }
                     if ( $args['display_title'] ) {
                         $article_content .= '<header class="entry-header">';
-                        $article_content .= '<h2 class="entry-title"><a href="' . $link . '"' . $target . '>' . get_the_title() . '</a></h2>';
+                        $article_content .= '<h2 class="entry-title"><a href="' . esc_url( $link ) . '"' . $target . '>' . get_the_title() . '</a></h2>';
                         $article_content .= '</header>';
                     }
                     if ( $args['except_lenght'] > 0 || $args['except_lenght'] === 'full' ) {
@@ -1093,7 +1223,7 @@ class Exopite_Multifilter_Public {
                             if ( isset( $args['timeline-sub-date'] ) && ! empty( $args['timeline-sub-date'] ) ) {
                                 $sub_date = get_post_meta( $post_id, esc_attr( $args['timeline-sub-date'] ), true );
                                 if ( ! empty( $sub_date) ) {
-                                    $sub_date = '<div class="entry-date__sub">' . $sub_date . '</div>';
+                                    $sub_date = '<div class="entry-date__sub">' . wp_kses_post( $sub_date ) . '</div>';
                                 }
                             }
                             $article_content .= '<div class="entry-date">' . date_i18n( $args['timeline-date-format'], false, false) . $sub_date . '</div>';
@@ -1432,6 +1562,9 @@ class Exopite_Multifilter_Public {
         }
         $args['include_taxonomies'] = $temp;
 
+        // Signed list of the filter taxonomies: the AJAX request may select terms only in these.
+        $args['filter_taxonomies'] = array_keys( $temp );
+
         /**
          * Process terms for taxonomies (if exist)
          * taxonomy_terms__in="exopite-portfolio-category(suspendisse|tempus)"
@@ -1628,6 +1761,7 @@ class Exopite_Multifilter_Public {
             wp_die( '', '', array( 'response' => 403 ) );
         }
 
+        $AJAX = $this->sanitize_unsigned_args( $AJAX );
         $AJAX = $this->sanitize( $AJAX );
 
         if ( isset( $AJAX['ajax_nonce'] ) && wp_verify_nonce( $AJAX['ajax_nonce'], 'exopite-multifilter-nonce' ) ) {
@@ -1642,6 +1776,40 @@ class Exopite_Multifilter_Public {
         }
 
 
+    }
+
+    /**
+     * Checks the values the browser may change (page, search, selected filter terms).
+     *
+     * Only the taxonomies of the shortcode's filter are kept (signed in "filter_taxonomies"),
+     * so an empty or changed filter can not drop the taxonomy_terms__in limit.
+     *
+     * @param array $args Signed settings as posted back.
+     * @return array
+     */
+    public function sanitize_unsigned_args( $args ) {
+
+        $args['paged']  = ( isset( $args['paged'] ) && is_scalar( $args['paged'] ) ) ? max( 1, absint( $args['paged'] ) ) : 1;
+        $args['search'] = ( isset( $args['search'] ) && is_string( $args['search'] ) ) ? sanitize_text_field( $args['search'] ) : '';
+
+        $selected   = ( isset( $args['include_taxonomies'] ) && is_array( $args['include_taxonomies'] ) ) ? $args['include_taxonomies'] : array();
+        $taxonomies = ( isset( $args['filter_taxonomies'] ) && is_array( $args['filter_taxonomies'] ) ) ? $args['filter_taxonomies'] : array();
+
+        $include_taxonomies = array();
+        foreach ( $taxonomies as $taxonomy ) {
+            $terms = array();
+            if ( isset( $selected[ $taxonomy ] ) && is_array( $selected[ $taxonomy ] ) ) {
+                foreach ( $selected[ $taxonomy ] as $term ) {
+                    if ( is_scalar( $term ) && '' !== (string) $term ) {
+                        $terms[] = sanitize_title( (string) $term );
+                    }
+                }
+            }
+            $include_taxonomies[ $taxonomy ] = empty( $terms ) ? '' : $terms;
+        }
+        $args['include_taxonomies'] = $include_taxonomies;
+
+        return $args;
     }
 
     /**
