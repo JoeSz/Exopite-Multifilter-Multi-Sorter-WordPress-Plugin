@@ -24,7 +24,7 @@ if ( ! defined( 'WPINC' ) ) {
 class Exopite_Multifilter_GitHub_Updater {
 
 	const CACHE_KEY      = 'exopite_multifilter_github_release';
-	const CACHE_TIME     = 12 * HOUR_IN_SECONDS;
+	const CACHE_TIME     = 2 * DAY_IN_SECONDS; // GitHub is asked at most every 48 hours.
 	const CACHE_TIME_ERR = HOUR_IN_SECONDS;
 
 	/**

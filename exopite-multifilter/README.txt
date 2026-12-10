@@ -156,7 +156,7 @@ OR
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Place [exopite-multifilter] shortcode to your content
 
-Update: since 20261209 the plugin updates from its GitHub releases (Plugins > Updates). By hand: download exopite-multifilter.zip from the latest release (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases), deactivate the plugin, replace the plugin folder, activate it again. Clear the page cache after an update.
+Update: since 20261209 the plugin updates from its GitHub releases (Plugins > Updates). GitHub is asked at most every 48 hours, so a new release can take up to 48 hours to appear (to check at once: wp transient delete exopite_multifilter_github_release --network). By hand: download exopite-multifilter.zip from the latest release (https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases), deactivate the plugin, replace the plugin folder, activate it again. Clear the page cache after an update.
 
 == Screenshots ==
 
@@ -181,7 +181,7 @@ Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) te
 * Security: escape the timeline sub date meta value, the links (also the links from the exopite-multifilter-*-link comments; a relative link there, e.g. kontakt.html, is relative to the site URL) and the video poster URL.
 * Security: password protected posts do not show their video, oEmbed and full size image (gallery mode) anymore.
 * Security: the AJAX request may select terms only in the taxonomies of the filter, the taxonomy_terms__in limit always applies; page and search are checked.
-* Changed: updates come from the GitHub releases now (Plugins > Updates). The old update checker (plugin-update-checker 4.x, outdated, deprecation notices on PHP 8.4) and the private update server were removed.
+* Changed: updates come from the GitHub releases now (Plugins > Updates, checked at most every 48 hours). The old update checker (plugin-update-checker 4.x, outdated, deprecation notices on PHP 8.4) and the private update server were removed.
 
 = 20261120 - 2026-11-20 =
 * Update: slick carousel 1.8.1 to 2.0.1 (jQuery 4 compatible, RTL and centerMode fixes, woff2 font)
