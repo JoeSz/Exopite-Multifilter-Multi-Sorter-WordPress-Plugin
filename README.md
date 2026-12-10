@@ -188,11 +188,7 @@ Private repository: the plugin needs a GitHub token (fine-grained, "Contents: Re
 
 By hand: download `exopite-multifilter.zip` from the latest release, deactivate the plugin, replace the `/wp-content/plugins/exopite-multifilter/` folder with the one in the zip, then activate it again. Your shortcodes and settings stay unchanged.
 
-Publishing a new version (for the maintainer):
-
-1. Raise the version in `exopite-multifilter.php` (header and `EXOPITE_MULTIFILTER_VERSION`) and in `README.txt`, commit and push.
-2. Build the zip in the repository root: `git archive --format=zip -o exopite-multifilter.zip HEAD exopite-multifilter` (the zip must contain the folder `exopite-multifilter/`).
-3. On GitHub create a release with the tag = the version (e.g. `20261209`) and attach `exopite-multifilter.zip`. The release notes are shown as changelog in WordPress.
+Publishing a new version (for the maintainer): raise the version in `exopite-multifilter.php` (header and `EXOPITE_MULTIFILTER_VERSION`), write the changelog section of that version in `README.txt` (section "= <version> ="), commit and push. The GitHub Action `.github/workflows/release.yml` then builds `exopite-multifilter.zip` (the folder `exopite-multifilter/`) and creates the release with the tag = the version; the release notes come from the changelog section of that version. Nothing to upload by hand; when the version did not change, nothing happens. The Action can also be started by hand (Actions > Release > Run workflow).
 
 REQUIREMENTS
 ------------
