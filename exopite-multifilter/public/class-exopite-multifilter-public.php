@@ -240,7 +240,7 @@ class Exopite_Multifilter_Public {
         return $image_sizes;
     }
 
-    function get_thumbnail( $post_id, $blog_layout = 'top', $thumbnail_size = 'medium', $args, $link_url = '', $target = '' ) {
+    function get_thumbnail( $post_id, $blog_layout = 'top', $thumbnail_size = 'medium', $args = array(), $link_url = '', $target = '' ) {
 
         $post_password_required = post_password_required();
 

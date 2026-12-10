@@ -2,16 +2,19 @@
 ## WordPress Plugin
 
 - Author: Joe Szalai
-- Version: 20201020
-- GitHub URL: https://github.com/JoeSz/exopite-multifilter/
-- Plugin URL: https://www.joeszalai.org/exopite/multifilter/
-- Demo URL: https://www.joeszalai.org/exopite/multifilter/exopite-multifilter-demos/
+- Version: 20261209
+- GitHub URL: https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin
+- Plugin URL: https://www.joeszalai.org/wordpress-plugins/multifilter/
+- Demo URL: https://www.joeszalai.org/wordpress-plugins/multifilter/exopite-multifilter-demos/
 - Author URL: https://www.joeszalai.org
 - License: GNU General Public License v3 or later
 - License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
 IMPORTANT
 -----------
+
+From version 20261209 (security update)
+* The shortcode signs its settings; an AJAX request with changed settings is rejected. **Clear the page cache after the update**, otherwise cached pages still contain the old, unsigned settings and filtering / loading more posts fails until the cache is renewed.
 
 From version 20190711
 * taxonomies_terms changed to include_taxonomies, select posts in taxonomies, terms are not allowed<br />
@@ -21,7 +24,7 @@ filter will be displayed default.
 DESCRIPTION
 -----------
 
-Exopite multifilter, mutlisortable, multi selectable, multi filterable sortable Wordpress Plugin
+Exopite multifilter, multisortable, multi selectable, multi filterable sortable Wordpress Plugin
 
 AJAX sorter/filter for any page or post types by multiple taxonomies or terms. <br />
 (like post by categories/tags or any custom post type taxonomies like "portfolio-categories"). <br />
@@ -31,13 +34,13 @@ Plugin working with a basic Bootstrap 4 Flex grid. Only enqueued, if style with 
 * Multiple styles as **normal**, **same height**, **masonry**, **timeline**, **gallery** or **carousel (slider)**.
 * Single or **multiple filter** based on taxonomies and terms. **Multi selectable**.
 * **Search** in pre-selected taxonomies and terms.
-* Wordking via **shortcode**, can be used **multiple times** on a posts or pages (or any custom post types).
+* Working via **shortcode**, can be used **multiple times** on a posts or pages (or any custom post types).
 * AJAX **pagination**.
 * AJAX **infinite loading**.
 * AJAX **read more** loading.
-* Update browser URL with infintie or read more loading based on page and scroll position.
+* Update browser URL with infinite or read more loading based on page and scroll position.
 * Store session (page number, selected filters and search). <br />
-Useful if visitor is hit back or click on back button (if any) on the sinlge page/post.
+Useful if visitor is hit back or click on back button (if any) on the single page/post.
 * Bootstrap 4 Flex grid.
 * JavaScript Hooks. <br />
 https://github.com/carldanley/WP-JS-Hooks
@@ -47,14 +50,14 @@ https://tympanus.net/Development/HoverEffectIdeas/index.html <br />
 https://tympanus.net/Development/HoverEffectIdeas/index2.html
 
 #### Note
-With Lazy load the masonry-desandro type not working completly nice.
+With Lazy load the masonry-desandro type not working completely nice.
 
 ### Live preview <br />
 <p align="center">
-    <a href="https://www.joeszalai.org/exopite/multifilter/" rel="Theme URL and Live Demo"><img src="https://www.joeszalai.org/wp-content/uploads/2017/07/plugin_live_demo.png" alt="Theme URL and Live Demo"></a>
+    <a href="https://www.joeszalai.org/wordpress-plugins/multifilter/" rel="Theme URL and Live Demo"><img src="https://www.joeszalai.org/wp-content/uploads/2017/07/plugin_live_demo.png" alt="Theme URL and Live Demo"></a>
 </p>
 
-Mutlifilter with read more  |  Display without filer and gap |  Slider
+Multifilter with read more  |  Display without filter and gap |  Slider
 :-------------------------:|:---------------------------:|:-------------------------:
 ![](assets/mutlifilter.jpg)      |  ![](assets/screenshot-2.jpg)      |  ![](assets/slider.jpg)
 
@@ -161,6 +164,8 @@ HOOKS (FILTERS)
 * exopite-multifilter-article-link-target
 * exopite-multifilter-article-wrapper-begin
 * exopite-multifilter-article-wrapper-end
+* exopite-multifilter-placeholder-image
+* exopite-multifilter-password-required-thumbnail-image-url
 
 INSTALLATION
 ------------
@@ -178,15 +183,14 @@ REQUIREMENTS
 
 Server
 
-* WordPress 4.0+ (May work with earlier versions too)
-* PHP 5.3+ (Required)
-* jQuery 1.9.1+
+* WordPress 4.7+
+* PHP 7.0+ (also runs on PHP 8.x)
+* jQuery (the version bundled with WordPress, also jQuery 4)
 
 Browsers
 
-* Modern Browsers
-* Firefox, Chrome, Safari, Opera, IE 10+
-* Tested on Firefox, Chrome, Edge, IE 11
+* Modern Browsers: Firefox, Chrome, Edge, Safari, Opera
+* Internet Explorer is not supported anymore
 
 PLANNED
 -------
@@ -197,6 +201,14 @@ PLANNED
 
 CHANGELOG
 ---------
+
+= 20261209 - 2026-12-09 =
+* Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
+* Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
+
+= 20261120 - 2026-11-20 =
+* Update: slick carousel 1.8.1 to 2.0.1 (jQuery 4 compatible, RTL and centerMode fixes, woff2 font)
+* Change: the carousel start code is in its own file (js/exopite-multifilter-slick.(dev|min).js), slick stays unchanged
 
 = 20201020 - 2020-10-20 =
 * Fixed: Uncaught ReferenceError: changeBrowserUrl is not defined
@@ -321,11 +333,11 @@ LICENSE DETAILS
 ---------------
 The GPL license of Exopite Multifilter grants you the right to use, study, share (copy), modify and (re)distribute the software, as long as these license terms are retained.
 
-DISCLAMER
----------
+DISCLAIMER
+----------
 
 NO WARRANTY OF ANY KIND! USE THIS SOFTWARES AND INFORMATIONS AT YOUR OWN RISK!
-[READ DISCLAMER.TXT!](https://joe.szalai.org/disclaimer/)
+[READ DISCLAIMER!](https://www.joeszalai.org/disclaimer/)
 License: GNU General Public License v3
 
 [![forthebadge](http://forthebadge.com/images/badges/built-by-developers.svg)](http://forthebadge.com) [![forthebadge](http://forthebadge.com/images/badges/for-you.svg)](http://forthebadge.com)

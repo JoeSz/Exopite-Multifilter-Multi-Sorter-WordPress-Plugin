@@ -166,6 +166,7 @@ Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) te
 
 = 20261209 - 2026-12-09 =
 * Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
+* Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
 
 = 20261120 - 2026-11-20 =
 * Update: slick carousel 1.8.1 to 2.0.1 (jQuery 4 compatible, RTL and centerMode fixes, woff2 font)
