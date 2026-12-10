@@ -25,7 +25,7 @@ class Exopite_Multifilter_GitHub_Updater {
 
 	const CACHE_KEY      = 'exopite_multifilter_github_release';
 	const CACHE_TIME     = 2 * DAY_IN_SECONDS; // GitHub is asked at most every 48 hours.
-	const CACHE_TIME_ERR = HOUR_IN_SECONDS;
+	const CACHE_TIME_ERR = DAY_IN_SECONDS; // No answer, private repo, no release: try again after 24 hours.
 
 	/**
 	 * Full path of the main plugin file.

@@ -182,7 +182,7 @@ OR
 UPDATE
 ------
 
-Since 20261209 the plugin updates from its GitHub releases: the plugin asks https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases at most every 48 hours (if GitHub does not answer, again after 1 hour) and WordPress shows a new version under Plugins > Updates (auto-updates work too). So a new release can take up to 48 hours to appear. To check at once, delete the cached answer: `wp transient delete exopite_multifilter_github_release --network` (WP-CLI), then open Plugins > Updates. Clear the page cache after an update.
+Since 20261209 the plugin updates from its GitHub releases: the plugin asks https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases at most every 48 hours (if GitHub does not answer or the repository is private, again after 24 hours) and WordPress shows a new version under Plugins > Updates (auto-updates work too). So a new release can take up to 48 hours to appear. To check at once, delete the cached answer: `wp transient delete exopite_multifilter_github_release --network` (WP-CLI), then open Plugins > Updates. Clear the page cache after an update.
 
 By hand: download `exopite-multifilter.zip` from the latest release, deactivate the plugin, replace the `/wp-content/plugins/exopite-multifilter/` folder with the one in the zip, then activate it again. Your shortcodes and settings stay unchanged.
 
