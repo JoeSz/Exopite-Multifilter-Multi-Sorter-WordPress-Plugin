@@ -3,7 +3,7 @@
  * Updates from the GitHub releases of the plugin.
  *
  * @link       https://www.joeszalai.org
- * @since      20261209
+ * @since      20261210
  *
  * @package    Exopite_Multifilter
  * @subpackage Exopite_Multifilter/includes
@@ -56,7 +56,7 @@ class Exopite_Multifilter_GitHub_Updater {
 	private $asset_name;
 
 	/**
-	 * Plain PHP 7.0 code (no constructor promotion): the plugin supports PHP 7.0+.
+	 * Plain PHP 7.0 code (no constructor promotion): same code in all Exopite plugins, some support PHP 7.0+.
 	 *
 	 * @param string $plugin_file Full path of the main plugin file.
 	 * @param string $version     Installed version.
@@ -77,6 +77,82 @@ class Exopite_Multifilter_GitHub_Updater {
 		add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'check_update' ) );
 		add_filter( 'plugins_api', array( $this, 'plugin_information' ), 10, 3 );
 		add_filter( 'upgrader_source_selection', array( $this, 'fix_source_folder' ), 10, 4 );
+		add_filter( 'upgrader_pre_download', array( $this, 'download_private_package' ), 10, 2 );
+
+		require_once __DIR__ . '/class-exopite-multifilter-github-token.php';
+		Exopite_Multifilter_GitHub_Token::register( $this );
+	}
+
+	/**
+	 * Plugin name for the settings page "Exopite Updates".
+	 *
+	 * @return string
+	 */
+	public function get_label() {
+		$plugin = get_file_data( $this->plugin_file, array( 'name' => 'Plugin Name' ) );
+
+		return '' !== $plugin['name'] ? $plugin['name'] : $this->slug();
+	}
+
+	/**
+	 * GitHub "owner/repository".
+	 *
+	 * @return string
+	 */
+	public function get_repository() {
+		return $this->repository;
+	}
+
+	/**
+	 * Result of the last check.
+	 *
+	 * @return array Keys code (ok, no_release, not_found, bad_token, forbidden, no_answer) and time; empty before the first check.
+	 */
+	public function get_status() {
+		$status = get_site_transient( self::CACHE_KEY . '_status' );
+
+		return is_array( $status ) ? $status : array();
+	}
+
+	/**
+	 * Forgets the cached release, the next update check asks GitHub again.
+	 */
+	public function clear_cache() {
+		delete_site_transient( self::CACHE_KEY );
+	}
+
+	/**
+	 * Downloads the release file of a private repository: the API link needs the token, then GitHub
+	 * redirects to a signed short-lived link, which is downloaded without the token.
+	 *
+	 * @param false|string|WP_Error $reply   Result so far (false: WordPress downloads the package itself).
+	 * @param string                $package Package URL.
+	 * @return false|string|WP_Error Path of the downloaded file.
+	 */
+	public function download_private_package( $reply, $package ) {
+		if ( false !== $reply || ! is_string( $package ) || 0 !== strpos( $package, $this->api_asset_prefix() ) ) {
+			return $reply;
+		}
+
+		$response = wp_remote_get(
+			$package,
+			array(
+				'timeout'     => 30,
+				'redirection' => 0,
+				'headers'     => $this->api_headers( 'application/octet-stream' ),
+			)
+		);
+		$location = wp_remote_retrieve_header( $response, 'location' );
+
+		if ( ! is_string( $location ) || 0 !== strpos( $location, 'https://' ) ) {
+			return new WP_Error( 'exopite_github_download', __( 'The release file could not be downloaded from GitHub (check the token under Settings > Exopite Updates).', 'exopite-multifilter' ) );
+		}
+
+		if ( ! function_exists( 'download_url' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		return download_url( $location );
 	}
 
 	/**
@@ -193,18 +269,66 @@ class Exopite_Multifilter_GitHub_Updater {
 			'https://api.github.com/repos/' . $this->repository . '/releases/latest',
 			array(
 				'timeout' => 10,
-				'headers' => array(
-					'Accept'     => 'application/vnd.github+json',
-					'User-Agent' => 'WordPress/' . get_bloginfo( 'version' ) . '; ' . $this->slug(),
-				),
+				'headers' => $this->api_headers( 'application/vnd.github+json' ),
 			)
 		);
 
-		$release = $this->parse_release( json_decode( wp_remote_retrieve_body( $response ), true ) );
+		$code    = (int) wp_remote_retrieve_response_code( $response );
+		$release = ( 200 === $code ) ? $this->parse_release( json_decode( wp_remote_retrieve_body( $response ), true ) ) : array();
+
+		if ( 200 === $code ) {
+			$status = empty( $release ) ? 'no_release' : 'ok';
+		} elseif ( 401 === $code ) {
+			$status = 'bad_token';
+		} elseif ( 403 === $code || 429 === $code ) {
+			$status = 'forbidden';
+		} elseif ( 404 === $code ) {
+			$status = 'not_found';
+		} else {
+			$status = 'no_answer';
+		}
 
 		set_site_transient( self::CACHE_KEY, $release, empty( $release ) ? self::CACHE_TIME_ERR : self::CACHE_TIME );
+		set_site_transient(
+			self::CACHE_KEY . '_status',
+			array(
+				'code' => $status,
+				'time' => time(),
+			),
+			4 * self::CACHE_TIME
+		);
 
 		return $release;
+	}
+
+	/**
+	 * Headers of the requests to api.github.com, with the token if there is one.
+	 * The token is only sent to api.github.com (the callers use only API URLs).
+	 *
+	 * @param string $accept Accept header.
+	 * @return array
+	 */
+	private function api_headers( $accept ) {
+		$headers = array(
+			'Accept'     => $accept,
+			'User-Agent' => 'WordPress/' . get_bloginfo( 'version' ) . '; ' . $this->slug(),
+		);
+
+		$token = Exopite_Multifilter_GitHub_Token::get();
+		if ( '' !== $token ) {
+			$headers['Authorization'] = 'Bearer ' . $token;
+		}
+
+		return $headers;
+	}
+
+	/**
+	 * Start of the API links of this repository's release files.
+	 *
+	 * @return string
+	 */
+	private function api_asset_prefix() {
+		return 'https://api.github.com/repos/' . $this->repository . '/releases/assets/';
 	}
 
 	/**
@@ -223,15 +347,18 @@ class Exopite_Multifilter_GitHub_Updater {
 			return array();
 		}
 
-		// Only a file of this repository's releases.
-		$download_prefix = 'https://github.com/' . $this->repository . '/releases/download/';
+		// Only a file of this repository's releases. With a token (private repository) the API link,
+		// which download_private_package() fetches with the token; without, the public link.
+		$use_api         = '' !== Exopite_Multifilter_GitHub_Token::get();
+		$link_key        = $use_api ? 'url' : 'browser_download_url';
+		$download_prefix = $use_api ? $this->api_asset_prefix() : 'https://github.com/' . $this->repository . '/releases/download/';
 		foreach ( $data['assets'] as $asset ) {
-			if ( isset( $asset['name'], $asset['browser_download_url'] ) && $this->asset_name === $asset['name']
-				&& is_string( $asset['browser_download_url'] ) && 0 === strpos( $asset['browser_download_url'], $download_prefix ) ) {
+			if ( isset( $asset['name'], $asset[ $link_key ] ) && $this->asset_name === $asset['name']
+				&& is_string( $asset[ $link_key ] ) && 0 === strpos( $asset[ $link_key ], $download_prefix ) ) {
 				return array(
 					'version' => $version,
 					'url'     => 'https://github.com/' . $this->repository,
-					'package' => $asset['browser_download_url'],
+					'package' => $asset[ $link_key ],
 					'notes'   => isset( $data['body'] ) && is_string( $data['body'] ) ? $data['body'] : '',
 				);
 			}

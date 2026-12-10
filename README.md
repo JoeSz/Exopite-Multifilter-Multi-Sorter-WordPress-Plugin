@@ -184,6 +184,8 @@ UPDATE
 
 Since 20261209 the plugin updates from its GitHub releases: the plugin asks https://github.com/JoeSz/Exopite-Multifilter-Multi-Sorter-WordPress-Plugin/releases at most every 48 hours (if GitHub does not answer or the repository is private, again after 24 hours) and WordPress shows a new version under Plugins > Updates (auto-updates work too). So a new release can take up to 48 hours to appear. To check at once, delete the cached answer: `wp transient delete exopite_multifilter_github_release --network` (WP-CLI), then open Plugins > Updates. Clear the page cache after an update.
 
+Private repository: enter a GitHub token under Settings > Exopite Updates (fine-grained token, "Contents: Read-only", only the repositories of the plugins; stored encrypted, never shown again) or in wp-config.php: `define( 'EXOPITE_GITHUB_TOKEN', '...' );` (wins over the saved one). One token serves all Exopite plugins and is only sent to api.github.com. The page also shows the result of the last check per plugin. Without a token a private repository is skipped silently (next try after 24 hours).
+
 By hand: download `exopite-multifilter.zip` from the latest release, deactivate the plugin, replace the `/wp-content/plugins/exopite-multifilter/` folder with the one in the zip, then activate it again. Your shortcodes and settings stay unchanged.
 
 Publishing a new version (for the maintainer):
@@ -217,6 +219,7 @@ CHANGELOG
 ---------
 
 = 20261209 - 2026-12-09 =
+* New: GitHub token for private repositories (Settings > Exopite Updates or EXOPITE_GITHUB_TOKEN in wp-config.php), one token for all Exopite plugins, stored encrypted; the page shows the last check per plugin
 * Security: the AJAX request could change every setting of the shortcode, so anybody could request drafts, private, scheduled or trashed posts of any post type. The shortcode now signs its settings; the AJAX request may only change the page, the selected filters and the search. Clear the page cache after the update.
 * Fixed: PHP 8 deprecation "Optional parameter declared before required parameter" in get_thumbnail()
 * Security: list drafts, pending, scheduled and trashed posts only for users who may edit the posts of others (also with post_status="any"); private posts only for users who may read them (before, the post_status setting showed them to every visitor).
