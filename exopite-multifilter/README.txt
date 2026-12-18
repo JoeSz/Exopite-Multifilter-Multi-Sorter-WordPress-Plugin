@@ -7,7 +7,7 @@ Tested up to: 5.5.1
 Stable tag: 4.8.0
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
-Version: 20261209
+Version: 20261218
 
 AJAX sorter/filter any post types by multiple taxonomies and/or terms (like post by categories and/or tags).
 
@@ -184,6 +184,9 @@ Security update, clear the page cache after the update. Updates come from GitHub
 Taxonomies_terms changed  to include_taxonomies, (select posts in taxonomies) terms are not allowed, filter displayed by default!
 
 == Changelog ==
+
+= 20261218 - 2026-12-18 =
+* Change: quieter GitHub token notice: one short line in the plugin row (details in the tooltip), the warning shows only on the plugin list and the update page
 
 = 20261209 - 2026-12-09 =
 * New: GitHub token for private repositories (Settings > Exopite Updates or EXOPITE_GITHUB_TOKEN in wp-config.php), one token per plugin (pencil on the plugin list), stored encrypted; notice if a token is missing or does not work
